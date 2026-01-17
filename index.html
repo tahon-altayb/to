@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>طاحون الطيب</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* إصلاح المشكلة الرئيسية: منع العناصر من تجاوز عرض الشاشة */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        :root { --primary: #5D4037; --secondary: #8d6e63; --accent: #2E7D32; --bg: #f4f7f6; --gold: #FFD700; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); margin: 0; padding: 0; color: #333; padding-bottom: 90px; overflow-x: hidden; }
+        
+        header { background: white; padding: 15px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 1000; width: 100%; }
+        h1 { color: var(--primary); margin: 0; font-size: 20px; }
+        .subtitle { font-size: 12px; color: #777; margin: 5px 0 10px 0; }
+        
+        /* إصلاح صندوق البحث */
+        .search-box { position: relative; width: 95%; max-width: 500px; margin: 10px auto; }
+        .search-box input { width: 100%; padding: 12px 45px 12px 15px; border: 1px solid #ddd; border-radius: 25px; background: #f1f1f1; font-family: inherit; font-size: 14px; outline: none; }
+        .search-box i { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #999; }
+
+        .categories-nav { display: flex; overflow-x: auto; gap: 8px; padding: 10px; scrollbar-width: none; background: white; border-bottom: 1px solid #eee; width: 100%; }
+        .categories-nav::-webkit-scrollbar { display: none; }
+        .cat-btn { padding: 8px 14px; border-radius: 20px; border: 1px solid #eee; background: white; cursor: pointer; color: var(--primary); font-size: 13px; font-weight: bold; white-space: nowrap; transition: 0.2s; }
+        .cat-btn.active, .cat-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 10px; width: 100%; }
+        .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; } 
+        @media (min-width: 768px) { .products-grid { grid-template-columns: repeat(4, 1fr); } }
+
+        .product { background: white; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid transparent; box-shadow: 0 2px 6px rgba(0,0,0,0.04); position: relative; transition: transform 0.2s; overflow: hidden; }
+        .product.best-seller { border: 1px solid #ffe082; background: #fffdf5; }
+        
+        .badge { position: absolute; top: -1px; left: -1px; background: var(--gold); color: #333; font-size: 10px; padding: 4px 8px; border-bottom-right-radius: 10px; font-weight: bold; z-index: 2; }
+        
+        .product h3 { font-size: 13px; margin: 20px 0 5px 0; color: #3e2723; height: 34px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+        .price-row { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 8px; }
+        .price-tag { color: var(--accent); font-weight: bold; font-size: 13px; background: #e8f5e9; padding: 2px 6px; border-radius: 4px; }
+        .unit-info { font-size: 10px; color: #d84315; margin-top: 2px; }
+
+        .options-row { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+        .opt-select { flex: 1; min-width: 45%; padding: 4px; border: 1px solid #ddd; border-radius: 6px; font-size: 10px; background: #fafafa; color: #555; height: 26px; }
+
+        .controls { margin-top: auto; }
+        .qty-box { display: flex; align-items: center; justify-content: space-between; background: #f5f5f5; border-radius: 20px; padding: 3px; }
+        .qty-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: white; color: var(--primary); font-weight: bold; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+        .qty-val { font-weight: bold; font-size: 12px; width: 40px; text-align: center; }
+
+        .floating-btn { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--accent); color: white; padding: 12px 30px; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 15px rgba(46, 125, 50, 0.4); font-weight: bold; z-index: 1500; display: flex; align-items: center; gap: 10px; font-size: 15px; width: auto; min-width: 200px; justify-content: center; }
+        
+        /* إصلاح النافذة المنبثقة لتكون مناسبة للجوال */
+        .cart-overlay { position: fixed; bottom: 0; left: 0; right: 0; background: white; box-shadow: 0 -4px 30px rgba(0,0,0,0.2); border-radius: 20px 20px 0 0; padding: 20px; z-index: 2000; transform: translateY(110%); transition: transform 0.3s ease-out; max-height: 90vh; overflow-y: auto; width: 100%; }
+        .cart-overlay.open { transform: translateY(0); }
+
+        .form-label { font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px; color: #555; }
+        .form-input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-family: inherit; margin-bottom: 12px; font-size: 14px; }
+        .form-textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-family: inherit; margin-bottom: 12px; font-size: 14px; resize: vertical; min-height: 60px; }
+        
+        .whatsapp-btn { background: #25D366; color: white; width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+        .footer-links { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee; padding-bottom: 20px; }
+        .tiktok-btn { background: #000; color: #fff; padding: 8px 20px; border-radius: 30px; text-decoration: none; font-size: 12px; display: inline-flex; align-items: center; gap: 8px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🌾 طاحون الطيب</h1>
+    <p class="subtitle">أجود أنواع الحبوب والمنتجات البلدية</p>
+    
+    <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text" id="searchInput" placeholder="ابحث باسم المنتج..." onkeyup="filterProducts()">
+    </div>
+</header>
+
+<div class="categories-nav">
+    <button class="cat-btn active" id="btn-all" onclick="filterCategory('all', event)">الكل</button>
+    <button class="cat-btn" onclick="filterCategory('الأكثر مبيعاً', event)">⭐ الأكثر مبيعاً</button>
+    <button class="cat-btn" onclick="filterCategory('البر البلدي', event)">البر البلدي</button>
+    <button class="cat-btn" onclick="filterCategory('البر الخارجي', event)">البر الخارجي</button>
+    <button class="cat-btn" onclick="filterCategory('الحبوب الأخرى', event)">الحبوب الأخرى</button>
+    <button class="cat-btn" onclick="filterCategory('الخلطات', event)">الخلطات</button>
+    <button class="cat-btn" onclick="filterCategory('البقوليات', event)">البقوليات</button>
+    <button class="cat-btn" onclick="filterCategory('العسل والسمن', event)">العسل والسمن</button>
+    <button class="cat-btn" onclick="filterCategory('البزار', event)">البزار</button>
+</div>
+
+<div class="container">
+    <div id="products-grid" class="products-grid"></div>
+
+    <div class="footer-links">
+        <a href="https://www.tiktok.com/@altieb_tahon?_r=1&_t=ZS-92crYK7p36z" target="_blank" class="tiktok-btn">
+            <i class="fab fa-tiktok"></i> تابعنا على تيك توك
+        </a>
+        <div style="font-size: 12px; color: #888; margin-top: 15px; line-height: 1.6;">
+            رقم المتجر: 0500611770<br>
+            للدعم التقني: <a href="https://wa.me/966551448091" style="color:#5D4037; text-decoration:none;">0551448091</a>
+        </div>
+    </div>
+</div>
+
+<div class="floating-btn" onclick="toggleCart()" id="floatingCart" style="display: none;">
+    <i class="fas fa-shopping-basket"></i>&nbsp;
+    <span id="cartCount">0</span>&nbsp;|&nbsp;إكمال الطلب
+</div>
+
+<div class="cart-overlay" id="cartOverlay">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 style="margin:0; color: var(--primary); font-size: 18px;">📝 بيانات الطلب</h2>
+        <button onclick="toggleCart()" style="background:none; border:none; font-size: 24px; color:#999; cursor: pointer; padding: 0 10px;">&times;</button>
+    </div>
+
+    <div>
+        <label class="form-label">الاسم الكريم:</label>
+        <input type="text" id="customerName" placeholder="اكتب اسمك هنا" class="form-input">
+        
+        <label class="form-label">رقم الجوال:</label>
+        <input type="tel" id="customerPhone" placeholder="05xxxxxxxx" class="form-input">
+
+        <label class="form-label">المدينة:</label>
+        <input list="cities" id="cityInput" placeholder="اختر مدينتك" class="form-input" onchange="updateShippingText()">
+        <datalist id="cities">
+            <option value="الطائف">
+            <option value="جدة">
+            <option value="الرياض">
+            <option value="مكة المكرمة">
+            <option value="الدمام">
+            <option value="المدينة المنورة">
+            <option value="أبها">
+            <option value="تبوك">
+        </datalist>
+        <div id="shippingNote" style="font-size:12px; margin-top:-8px; margin-bottom: 12px;"></div>
+
+        <label class="form-label">ملاحظات إضافية:</label>
+        <textarea id="orderNotes" placeholder="اكتب ملاحظاتك هنا..." class="form-textarea"></textarea>
+    </div>
+
+    <div style="background:#f1f8e9; padding:15px; border-radius:10px; margin-bottom:15px; border: 1px dashed var(--accent);">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-weight:bold; font-size: 14px;">
+            <span>مجموع المنتجات:</span> <span id="cartTotal">0</span> ريال
+        </div>
+        <div style="font-size:11px; color:#d32f2f;">
+            * السعر النهائي شامل الشحن سيتم تأكيده في الواتساب.
+        </div>
+    </div>
+
+    <button class="whatsapp-btn" id="sendBtn" onclick="processOrder()">
+        <i class="fab fa-whatsapp"></i> إرسال الطلب واتساب
+    </button>
+</div>
+
+<script>
+    const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbydc6eGi0YQJUssVHpZXuks78uXyyvk7C0M6ZGxuCW105O9_-OPJ3WXlF4gr795s5QX/exec";
+
+    const productsDB = [
+        // --- الأكثر مبيعاً ---
+        { name: "بر بللسمر عضوي (فياض)", price: 80, category: "البر البلدي", unitType: 3, hasOptions: true, best: true },
+        { name: "خلطة السكر والدايت", price: 15, category: "الخلطات", unitType: 1, hasOptions: true, best: true },
+        { name: "حب الطيف احمر ابيض", price: 20, category: "الحبوب الأخرى", unitType: 1, hasOptions: true, best: true },
+        { name: "سويق شعير اخضر نخب", price: 50, category: "الحبوب الأخرى", unitType: 1, hasOptions: true, best: true },
+        { name: "خلطة بر بلدي", price: 12, category: "الخلطات", unitType: 1, hasOptions: true, best: true },
+
+        // --- البر الخارجي (كله مد) ---
+        { name: "استرالي", price: 20, category: "البر الخارجي", unitType: 3, hasOptions: true },
+        { name: "عماني ابو صقر", price: 20, category: "البر الخارجي", unitType: 3, hasOptions: true },
+        { name: "دبي", price: 20, category: "البر الخارجي", unitType: 3, hasOptions: true },
+        { name: "قصيم", price: 20, category: "البر الخارجي", unitType: 3, hasOptions: true },
+        { name: "نجران", price: 20, category: "البر الخارجي", unitType: 3, hasOptions: true },
+
+        // --- البر البلدي ---
+        { name: "بر بللسمر هلباء", price: 80, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "بر بلجرشي", price: 60, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "نخليه بلدي عضوي", price: 60, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "نقرة بني مالك", price: 70, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "نقرة بني سعد عضوي", price: 60, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "بر يمني", price: 35, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "مشعورة بللسمر", price: 50, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "بر الباحة عضوي", price: 60, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "بر بني سعد عضوي", price: 50, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "نقرة بلدي", price: 40, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "بر السودة عضوي", price: 70, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "بر وادي الدواسر", price: 30, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "بر معية الفوارة", price: 40, category: "البر البلدي", unitType: 3, hasOptions: true },
+        { name: "شعير بلدي عضوي", price: 40, category: "البر البلدي", unitType: 3, hasOptions: true },
+        // استثناءات البر
+        { name: "شوفان حب كامل", price: 15, category: "البر البلدي", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "شوفان بلدي حب كامل", price: 45, category: "البر البلدي", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "شوفان مجروش", price: 15, category: "البر البلدي", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "الحنطة السوداء", price: 70, category: "البر البلدي", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "دخن تهامه", price: 30, category: "البر البلدي", unitType: 1, customLabel: "1kg", hasOptions: true },
+
+        // --- الحبوب الأخرى ---
+        { name: "ذرة حمراء تهامه", price: 40, category: "الحبوب الأخرى", unitType: 3, hasOptions: true },
+        { name: "حبش ابيض", price: 30, category: "الحبوب الأخرى", unitType: 3, hasOptions: true },
+        { name: "حبش اصفر", price: 30, category: "الحبوب الأخرى", unitType: 3, hasOptions: true },
+        { name: "مجدولة بني مالك", price: 100, category: "الحبوب الأخرى", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "حبش ابيض سويق بني مالك", price: 20, category: "الحبوب الأخرى", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "حبش اصفر سويق بني مالك", price: 30, category: "الحبوب الأخرى", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "شعير يمني", price: 35, category: "الحبوب الأخرى", unitType: 5, hasOptions: true }, 
+        { name: "ذرة بيضاء تهامه", price: 40, category: "الحبوب الأخرى", unitType: 3, hasOptions: true },
+        { name: "ذرة حمراء تهامه", price: 40, category: "الحبوب الأخرى", unitType: 3, hasOptions: true },
+        { name: "دقسه (تيف)", price: 75, category: "الحبوب الأخرى", unitType: 3, hasOptions: true },
+        { name: "سويق شعير اخضر بني مالك", price: 30, category: "الحبوب الأخرى", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "سويق شعير اخضر نخب", price: 50, category: "الحبوب الأخرى", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "ذرة تهامة عسير", price: 65, category: "الحبوب الأخرى", unitType: 3, hasOptions: true },
+        { name: "حب الطيف احمر ابيض", price: 20, category: "الحبوب الأخرى", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "شعير بني مالك", price: 10, category: "الحبوب الأخرى", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "دخن بيضان المدينة", price: 75, category: "الحبوب الأخرى", unitType: 3, hasOptions: true },
+        { name: "دخن ساية عضوي", price: 70, category: "الحبوب الأخرى", unitType: 3, hasOptions: true },
+        { name: "خضير (جيزاني)", price: 30, category: "الحبوب الأخرى", unitType: 1, customLabel: "1kg", hasOptions: true },
+
+        // --- الخلطات ---
+        { name: "خلطة السكر (شوفان+شعير+دخن)", price: 15, category: "الخلطات", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "خلطة السكر والدايت", price: 15, category: "الخلطات", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "خلطة ملكي", price: 7, category: "الخلطات", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "خلطة 7 حبوب", price: 10, category: "الخلطات", unitType: 1, customLabel: "1kg", hasOptions: true },
+        { name: "خلطة بر بلدي", price: 12, category: "الخلطات", unitType: 1, customLabel: "1kg", hasOptions: true },
+
+        // --- البقوليات ---
+        { name: "عدس احمر", price: 7, category: "البقوليات", unitType: 4, hasOptions: false },
+        { name: "عدس اسود", price: 8, category: "البقوليات", unitType: 4, hasOptions: false },
+        { name: "عدس اصفر", price: 8, category: "البقوليات", unitType: 4, hasOptions: false },
+        { name: "فاصوليا حمراء", price: 10, category: "البقوليات", unitType: 4, hasOptions: false },
+        { name: "فاصوليا بيضاء", price: 10, category: "البقوليات", unitType: 4, hasOptions: false },
+
+        // --- البزار ---
+        { name: "خواضه", price: 20, category: "البزار", unitType: 1, customLabel: "1kg", hasOptions: false },
+        { name: "قهوة شعير", price: 30, category: "البزار", unitType: 1, customLabel: "1kg", hasOptions: false },
+
+        // --- العسل والسمن ---
+        { name: "عسل سدر (1 كيلو)", price: 250, category: "العسل والسمن", unitType: 4, hasOptions: false },
+        { name: "عسل سمر (1 كيلو)", price: 280, category: "العسل والسمن", unitType: 4, hasOptions: false },
+        { name: "سمن غنم منجور (1 كيلو)", price: 150, category: "العسل والسمن", unitType: 4, hasOptions: false }
+    ];
+
+    const products = productsDB.map((p, i) => ({ ...p, id: i }));
+    let cart = {};
+    let options = {}; 
+
+    window.onload = function() {
+        filterCategory('all', null);
+        loadUserData();
+    };
+
+    function getUnitLabel(type, qty) {
+        if(type === 3 || type === 5) return `${qty} مد`; 
+        if(type === 4) return `${qty}`; 
+        return `${qty} kg`;
+    }
+
+    function getPriceSuffix(p) {
+        if(p.unitType === 1) return "/ 1kg";
+        if(p.unitType === 3 || p.unitType === 5) return "/ مد";
+        return "";
+    }
+
+    function getSubLabel(p) {
+        if(p.unitType === 3) return "(المد ≈ 5 كيلو)";
+        if(p.unitType === 5) return "(المد ≈ 4 كيلو)";
+        if(p.customLabel) return p.customLabel;
+        return "";
+    }
+
+    function createProductCard(p) {
+        const suffix = getPriceSuffix(p);
+        const priceDisplay = p.price ? 
+            `<span class="price-tag">${p.price} ريال ${suffix}</span>` : 
+            `<span class="price-tag" style="background:#fff3e0; color:#f57c00">تواصل للسعر</span>`;
+        
+        const note = getSubLabel(p);
+        
+        let optionsHTML = '';
+        if(p.hasOptions) {
+            optionsHTML = `
+            <div class="options-row">
+                <select class="opt-select" id="grind-${p.id}" onchange="saveOption(${p.id})">
+                    <option value="مطحون">مطحون</option>
+                    <option value="حب كامل">حب كامل</option>
+                    <option value="مجروش">مجروش</option>
+                </select>
+                <select class="opt-select" id="salt-${p.id}" onchange="saveOption(${p.id})">
+                    <option value="بدون ملح">بدون ملح</option>
+                    <option value="مملح">مملح</option>
+                </select>
+            </div>
+            `;
+        }
+
+        return `
+            <div class="product ${p.best ? 'best-seller' : ''}">
+                ${p.best ? '<div class="badge"><i class="fas fa-star" style="color:#FFD700"></i> الأكثر طلباً</div>' : ''}
+                <div>
+                    <h3>${p.name}</h3>
+                    <div class="price-row">
+                        ${priceDisplay}
+                        <span class="unit-info">${note}</span>
+                    </div>
+                    ${optionsHTML}
+                </div>
+                <div class="controls">
+                    <div class="qty-box">
+                        <button class="qty-btn" onclick="updateQty(${p.id}, -1)"><i class="fas fa-minus"></i></button>
+                        <span class="qty-val" id="qty-${p.id}">0</span>
+                        <button class="qty-btn" onclick="updateQty(${p.id}, 1)"><i class="fas fa-plus"></i></button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function filterCategory(cat, event) {
+        const container = document.getElementById('products-grid');
+        container.innerHTML = '';
+        
+        if(event) {
+            document.querySelectorAll('.cat-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        } else if (cat === 'all') {
+            document.querySelectorAll('.cat-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-all').classList.add('active');
+        }
+
+        let list = [];
+        if(cat === 'all') list = products;
+        else if (cat === 'الأكثر مبيعاً') list = products.filter(p => p.best);
+        else list = products.filter(p => p.category === cat);
+
+        list.forEach(p => container.innerHTML += createProductCard(p));
+        
+        Object.keys(cart).forEach(id => {
+            const qtyEl = document.querySelectorAll(`#qty-${id}`);
+            qtyEl.forEach(el => el.innerText = (cart[id] === 0) ? "0" : getUnitLabel(products[id].unitType, cart[id]));
+        });
+        
+        Object.keys(options).forEach(id => {
+             const grindEl = document.querySelectorAll(`#grind-${id}`);
+             const saltEl = document.querySelectorAll(`#salt-${id}`);
+             if(options[id].grind) grindEl.forEach(el => el.value = options[id].grind);
+             if(options[id].salt) saltEl.forEach(el => el.value = options[id].salt);
+        });
+    }
+
+    function filterProducts() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const container = document.getElementById('products-grid');
+        container.innerHTML = '';
+        
+        const uniqueNames = new Set();
+        const filtered = products.filter(p => {
+            if(p.name.toLowerCase().includes(query) && !uniqueNames.has(p.name)) {
+                uniqueNames.add(p.name);
+                return true;
+            }
+            return false;
+        });
+
+        filtered.forEach(p => container.innerHTML += createProductCard(p));
+    }
+
+    function saveOption(id) {
+        if(!options[id]) options[id] = {};
+        
+        const grindEl = document.getElementById(`grind-${id}`);
+        const saltEl = document.getElementById(`salt-${id}`);
+        
+        if(grindEl) options[id].grind = grindEl.value;
+        if(saltEl) options[id].salt = saltEl.value;
+
+        const productName = products[id].name;
+        products.forEach(prod => {
+            if(prod.name === productName && prod.id !== id) {
+                if(!options[prod.id]) options[prod.id] = {};
+                options[prod.id].grind = options[id].grind;
+                options[prod.id].salt = options[id].salt;
+                
+                const g = document.getElementById(`grind-${prod.id}`);
+                const s = document.getElementById(`salt-${prod.id}`);
+                if(g) g.value = options[id].grind;
+                if(s) s.value = options[id].salt;
+            }
+        });
+    }
+
+    function updateQty(id, direction) {
+        const p = products[id];
+        let current = cart[id] || 0;
+        let next = current;
+        
+        if (p.unitType === 1) { 
+            if (direction === 1) next = (current === 0) ? 1 : current + 0.5;
+            else next = (current <= 1) ? 0 : current - 0.5;
+        } 
+        else if (p.unitType === 3 || p.unitType === 5) { 
+            next = current + (direction * 0.5);
+            if(next < 0) next = 0;
+        } 
+        else if (p.unitType === 4) { 
+            next = current + direction;
+            if(next < 0) next = 0;
+        }
+
+        cart[id] = next;
+        
+        const productName = p.name;
+        products.forEach(prod => {
+            if(prod.name === productName) {
+                cart[prod.id] = next;
+                const el = document.getElementById(`qty-${prod.id}`);
+                if(el) el.innerText = (next === 0) ? "0" : getUnitLabel(prod.unitType, next);
+            }
+        });
+
+        calculateTotal();
+        if(next > 0 && !options[id] && p.hasOptions) {
+            saveOption(id);
+        }
+    }
+
+    function calculateTotal() {
+        let count = 0;
+        let total = 0;
+        const countedNames = new Set();
+
+        Object.keys(cart).forEach(id => {
+            if(cart[id] > 0) {
+                const p = products[id];
+                if(!countedNames.has(p.name)) {
+                    count++;
+                    if(p.price) total += p.price * cart[id];
+                    countedNames.add(p.name);
+                }
+            }
+        });
+
+        document.getElementById('cartCount').innerText = count;
+        document.getElementById('cartTotal').innerText = total;
+        
+        const floatBtn = document.getElementById('floatingCart');
+        floatBtn.style.display = (count > 0) ? 'flex' : 'none';
+    }
+
+    function toggleCart() {
+        document.getElementById('cartOverlay').classList.toggle('open');
+    }
+
+    function updateShippingText() {
+        const city = document.getElementById('cityInput').value;
+        const note = document.getElementById('shippingNote');
+        
+        if(city === "الطائف") {
+            note.innerText = "✨ التوصيل مجاني داخل الطائف";
+            note.style.color = "green";
+        } else {
+            note.innerText = "🚚 الشحن تحدد تكلفته لاحقاً";
+            note.style.color = "#d84315";
+        }
+    }
+
+    function loadUserData() {
+        if(localStorage.getItem('cust_name')) document.getElementById('customerName').value = localStorage.getItem('cust_name');
+        if(localStorage.getItem('cust_city')) document.getElementById('cityInput').value = localStorage.getItem('cust_city');
+        if(localStorage.getItem('cust_phone')) document.getElementById('customerPhone').value = localStorage.getItem('cust_phone');
+    }
+
+    function processOrder() {
+        const name = document.getElementById('customerName').value;
+        const city = document.getElementById('cityInput').value;
+        const phone = document.getElementById('customerPhone').value;
+        const notes = document.getElementById('orderNotes').value; // جلب الملاحظات
+        
+        if(!name || !city || !phone) {
+            alert("الرجاء إكمال جميع البيانات");
+            return;
+        }
+
+        localStorage.setItem('cust_name', name);
+        localStorage.setItem('cust_city', city);
+        localStorage.setItem('cust_phone', phone);
+
+        let msg = `*طلب جديد من طاحون الطيب* 🌾%0a`;
+        msg += `👤 الاسم: ${name}%0a`;
+        msg += `📱 الجوال: ${phone}%0a`;
+        msg += `📍 المدينة: ${city}%0a`;
+        msg += `---------------------------%0a`;
+
+        let ordersText = "";
+        let total = 0;
+        const addedItems = new Set();
+
+        Object.keys(cart).forEach(id => {
+            if(cart[id] > 0) {
+                const p = products[id];
+                if(!addedItems.has(p.name)) {
+                    const qty = cart[id];
+                    const unit = getUnitLabel(p.unitType, qty);
+                    const itemPrice = p.price ? (p.price * qty) : 0;
+                    total += itemPrice;
+                    const priceTxt = p.price ? `${itemPrice} ريال` : "سعر غير محدد";
+                    
+                    let optTxt = "";
+                    if(p.hasOptions && options[id]) {
+                        const grind = options[id].grind || "مطحون";
+                        const salt = options[id].salt || "بدون ملح";
+                        optTxt = ` (${grind} - ${salt})`;
+                    }
+
+                    ordersText += `▪️ ${p.name}${optTxt}%0a   الكمية: ${unit} | السعر: ${priceTxt}%0a`;
+                    if(p.unitType === 5) ordersText += `   (تنبيه: المد = 4 كيلو)%0a`;
+                    
+                    addedItems.add(p.name);
+                }
+            }
+        });
+
+        if(ordersText === "") { alert("السلة فارغة"); return; }
+
+        msg += ordersText;
+        msg += `---------------------------%0a`;
+        if(notes) {
+            msg += `📝 *ملاحظات:* ${notes}%0a`;
+            msg += `---------------------------%0a`;
+        }
+        msg += `💰 *مجموع المنتجات:* ${total} ريال%0a`;
+        
+        if(city === "الطائف") msg += `🚚 *التوصيل:* مجاني%0a`;
+        else msg += `🚚 *الشحن:* يضاف لاحقاً%0a`;
+
+        const btn = document.getElementById('sendBtn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...';
+        btn.disabled = true;
+
+        fetch(GOOGLE_SHEET_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: name,
+                city: city,
+                phone: phone,
+                order: ordersText.replace(/%0a/g, " \n ") + (notes ? `\n\nملاحظات: ${notes}` : ""),
+                total: total
+            })
+        }).then(() => {
+            openWhatsapp(msg);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }).catch(e => {
+            openWhatsapp(msg);
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        });
+    }
+
+    function openWhatsapp(msg) {
+        const myPhone = "966500611770"; 
+        window.open(`https://wa.me/${myPhone}?text=${msg}`, '_blank');
+    }
+</script>
+
+</body>
+</html>
